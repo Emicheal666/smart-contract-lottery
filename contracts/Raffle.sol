@@ -4,6 +4,7 @@ pragma solidity ^0.8.4;
 import "@chainlink/contracts/src/v0.8/VRFConsumerBaseV2.sol";
 import "@chainlink/contracts/src/v0.8/interfaces/VRFCoordinatorV2Interface.sol";
 import "@chainlink/contracts/src/v0.8/interfaces/KeeperCompatibleInterface.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
 
 error Raffle__NotEnoughEthEntered();
 error Raffle__TransferFailed();
@@ -19,7 +20,7 @@ error Raffle__UpkeepNotNeeded(
  * @notice This contract is for creating a sample raffle contract
  * @dev This implements the Chainlink VRF Version 2
  */
-contract Raffle is VRFConsumerBaseV2, KeeperCompatibleInterface {
+contract Raffle is VRFConsumerBaseV2, KeeperCompatibleInterface, Ownable {
     /* types */
     enum RaffleState {
         OPEN,
@@ -175,5 +176,19 @@ contract Raffle is VRFConsumerBaseV2, KeeperCompatibleInterface {
 
     function getInterval() public view returns (uint256) {
         return i_interval;
+    }
+
+    function withdrawOwnerFunds() public onlyOwner {
+        (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        if (!success) {
+            revert Raffle__TransferFailed();
+        }
+    }
+
+    function recoverStuckEth(uint256 amount) public onlyOwner {
+        (bool success, ) = msg.sender.call{value: amount}("");
+        if (!success) {
+            revert Raffle__TransferFailed();
+        }
     }
 }
